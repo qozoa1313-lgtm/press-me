@@ -2559,6 +2559,7 @@ function makeHTML(){
       : `<p class="mkno">순서가 달라요. 위에 놓은 낱말을 눌러 빼고 다시 해보세요</p>`)
       : ''}
 
+    ${ok ? meanHTML(s) : ''}
     ${pat && pat.q ? `<details class="mkwhy"><summary>왜 이렇게 쓰나요</summary>
       <p class="qa">${pat.q}</p></details>` : ''}
     ${ok ? `<button class="btn ghost" id="mkNext" style="margin-top:16px">다음 문장</button>` : ''}
