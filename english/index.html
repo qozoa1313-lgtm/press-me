@@ -2482,6 +2482,30 @@ function makeList(){
   return myCards().filter(c => c.learnedOn && !c.vid
     && typeof PATTERNS !== 'undefined' && PATTERNS[c.day]);
 }
+/* 함정으로 쓸 「헷갈리는 짝」 — 왕초보가 실제로 틀리는 것만 모았습니다.
+   동사 모양 바꾸기(learning → learne)는 없는 말이 나와서 넣지 않습니다 */
+const TRAPW = {
+  "i'm":["I","am"], "i":["I'm"], "a":["the","an"], "the":["a"], "an":["a"],
+  "at":["in","on"], "in":["at","on"], "on":["in","at"], "of":["off"],
+  "to":["too"], "it":["its"], "my":["me"], "me":["my"],
+  "is":["are","am"], "am":["is"], "do":["does"], "be":["is"]
+};
+/* 정답에 없는 낱말 한둘 — 헷갈리는 짝과 「같은 자리에 들어갈 다른 낱말」을 함께 넣고 섞습니다 */
+function makeTrap(words, day){
+  const have = words.map(w => w.toLowerCase());
+  const pool = [];
+  const add = t => {
+    if(!t || /\s/.test(t)) return;                    /* 두 낱말짜리는 길이로 티가 납니다 */
+    if(have.includes(t.toLowerCase())) return;        /* 정답에 있는 낱말은 함정이 못 됩니다 */
+    if(pool.some(x => x.toLowerCase() === t.toLowerCase())) return;
+    pool.push(t);
+  };
+  words.forEach(w => (TRAPW[w.toLowerCase()] || []).forEach(add));
+  const pat = (typeof PATTERNS !== 'undefined') && PATTERNS[day];
+  if(pat) pat.opts.forEach(o => add(o[0]));
+  return shuffle(pool).slice(0, 1 + Math.floor(Math.random() * 2));
+}
+
 /* 문제 한 장 — 문장을 하나 뽑고 낱말 차례를 섞습니다.
    낱말은 빈칸으로 나눕니다. 쪼개기(bd)를 쓰면 DAY 12 하나가 원문과 안 맞습니다 */
 function makePick(){
@@ -2495,10 +2519,11 @@ function makePick(){
      아포스트로피(I'm)는 낱말의 일부라 남깁니다 */
   const words = byDay(c.day).en.trim().split(/\s+/)
     .map(w => w.replace(/[.,!?]/g, ''));
-  return { day:c.day, words, order:shuffle(words.map((w, i) => i)), picked:[] };
+  const tiles = words.concat(makeTrap(words, c.day));   /* 바닥에 까는 것 */
+  return { day:c.day, words, tiles, order:shuffle(tiles.map((w, i) => i)), picked:[] };
 }
 /* 놓은 낱말을 이어붙인 것 — 같은 낱말이 두 번 나와도 글자로 견주므로 맞게 셉니다 */
-function makeSaid(){ return makeQ.picked.map(i => makeQ.words[i]).join(' '); }
+function makeSaid(){ return makeQ.picked.map(i => makeQ.tiles[i]).join(' '); }
 
 function makeHTML(){
   const s = byDay(makeQ.day);
@@ -2514,14 +2539,14 @@ function makeHTML(){
     <div class="mkslot${done ? (ok ? ' ok' : ' no') : ''}">${
       makeQ.picked.length
         ? makeQ.picked.map((wi, k) =>
-            `<button class="pill on" data-un="${k}">${makeQ.words[wi]}</button>`).join('')
+            `<button class="pill on" data-un="${k}">${makeQ.tiles[wi]}</button>`).join('')
         : '<span class="mkhint">아래에서 순서대로 눌러 보세요</span>'}</div>
     ${makeQ.picked.length && !ok
       ? `<button class="mkclr" id="mkClr">다 빼기</button>` : ''}
 
     <div class="swapo">${makeQ.order.map(i =>
       `<button class="pill${makeQ.picked.includes(i) ? ' used' : ''}" data-mk="${i}">${
-        makeQ.words[i]}</button>`).join('')}</div>
+        makeQ.tiles[i]}</button>`).join('')}</div>
 
     ${done ? (ok
       ? `<div class="swapline" style="margin-top:16px">
