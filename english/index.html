@@ -210,6 +210,10 @@ h2.sec{font-size:13px;color:var(--soft);font-weight:700;margin:26px 0 10px;lette
 .bd{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
 .bd b{font-weight:700}
 .bd span{color:var(--soft);font-size:14px}
+/* 되돌리기 띠 — 방금 누른 표시를 취소합니다 */
+.undobar{display:block;width:100%;margin:-4px 0 14px;padding:11px;border-radius:13px;
+  background:var(--band);color:var(--soft);font-size:13px;font-weight:700;text-align:center}
+
 /* 연습 도구 셋 — 문장 아래 한 줄.
    문장과 같은 줄에 두면 문장 자리가 160px밖에 안 남아 두 줄로 깨집니다 */
 .qtools{display:flex;gap:10px;margin-top:14px}
@@ -942,9 +946,49 @@ function freeList(){
     .sort((a, b) => a.at - b.at);
 }
 /* 전체 복습에서 누른 것 — 기록에는 아무것도 안 남깁니다 */
+/* ── 되돌리기 ── 복습에서 방금 누른 표시를 취소합니다.
+   누르기 직전 상태를 통째로 찍어두고, 되돌릴 때 그대로 덮어씁니다.
+   앱을 완전히 끄면 사라집니다 */
+let undoStack = [];
+const MARKNAME = { ok:'기억나요', mid:'헷갈려요', no:'기억 안 나요' };
+
+function pushUndo(m){
+  const t = todayStr();
+  undoStack.push({
+    key:  (appMode === 'video' ? 'x' : 'd') + openRev,
+    day:  openRev,
+    mode: revMode, lang: revLang,
+    name: MARKNAME[m] || m,
+    card: JSON.stringify(cardOf(openRev) || null),
+    days: JSON.stringify(DB.days[t] || {}),
+    free: freeQ ? JSON.stringify(freeQ) : null
+  });
+  if(undoStack.length > 10) undoStack.shift();   /* 열 번까지만 기억합니다 */
+}
+function undoLast(){
+  const u = undoStack.pop();
+  if(!u) return;
+  const t = todayStr();
+  const card = JSON.parse(u.card);
+  if(card) DB.cards[u.key] = card;
+  DB.days[t] = JSON.parse(u.days);
+  if(u.free) freeQ = JSON.parse(u.free);
+  revMode = u.mode; revLang = u.lang; openRev = u.day;
+  revSeen = revSeen.filter(d => d !== u.day);    /* 그 문장이 다시 나와야 합니다 */
+  revLast = null;
+  save(); renderRev(); renderToday();
+  toast('되돌렸어요');
+}
+/* 탭 줄 아래 띠 — 되돌릴 것이 있을 때만 나옵니다 */
+function undoBar(){
+  const u = undoStack[undoStack.length - 1];
+  return u ? `<button class="undobar" id="revUndo">↩ 방금 「${u.name}」 되돌리기</button>` : '';
+}
+
 function markFree(m){
   const c = cardOf(openRev);
   if(!c || !freeQ) return;
+  pushUndo(m);
   const q = freeNow();
   if(m === 'ok') q.out.push(c.day);
   else q.at[c.day] = Date.now() + (FREE_MIN[m] || 3) * 60000;
@@ -2373,6 +2417,7 @@ function mark(m){
   if(revMode === 'all') return markFree(m);
   const c = cardOf(openRev), t = todayStr();
   if(!c) return;
+  pushUndo(m);
   /* 듣기 판도 덤입니다 — 쓰기와 따로 세고, 다음 복습일은 쓰기 쪽만 정합니다 */
   if(revMode === 'ear'){
     const dir = dirToday(c);
@@ -2443,7 +2488,7 @@ function revTabs(){
     ${appMode === 'daily'
       ? `<button class="chip${revMode === 'make' ? ' on' : ''}" data-rmode="make">만들기</button>`
       : ''}
-  </div>`;
+  </div>${undoBar()}`;
 }
 function wireRevTabs(){
   /* 발음 보기 — 문장함과 같은 단추입니다. 발음 줄은 「답 보기」 뒤에만 나옵니다 */
@@ -2467,6 +2512,9 @@ function wireRevTabs(){
       if(was){ const b = document.getElementById('ansBtn'); if(b) b.click(); }
     };
   }
+  const ub = document.getElementById('revUndo');
+  if(ub) ub.onclick = undoLast;
+
   document.querySelectorAll('#revBody [data-rmode]').forEach(b => b.onclick = () => {
     if(micJob){ micJob.cancel(); micJob = null; }
     revMode = b.dataset.rmode;
