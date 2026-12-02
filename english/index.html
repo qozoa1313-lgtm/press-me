@@ -2643,7 +2643,7 @@ function makeHTML(){
       : ''}
 
     ${ok ? meanHTML(s) : ''}
-    ${pat && pat.q ? `<details class="mkwhy"><summary>왜 이렇게 쓰나요</summary>
+    ${ok && pat && pat.q ? `<details class="mkwhy"><summary>왜 이렇게 쓰나요</summary>
       <p class="qa">${pat.q}</p></details>` : ''}
     ${ok ? `<button class="btn ghost" id="mkNext" style="margin-top:16px">다음 문장</button>` : ''}
   </div>`;
