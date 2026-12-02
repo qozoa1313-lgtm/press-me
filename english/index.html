@@ -210,6 +210,48 @@ h2.sec{font-size:13px;color:var(--soft);font-weight:700;margin:26px 0 10px;lette
 .bd{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
 .bd b{font-weight:700}
 .bd span{color:var(--soft);font-size:14px}
+/* 네 묶음 — 뜻 · 끊어 읽기 · 낱말 풀이 · 왜 이렇게 쓰나요 */
+.means{margin-top:2px}
+.means > .grp{border-top:1px solid var(--line)}
+.means > .grp > summary{padding:13px 0;font-size:13.5px}
+.means > .grp[open] > summary{color:var(--accent)}
+.grpin{padding:0 0 16px}
+.mbox{padding:12px 13px;border-radius:12px;background:var(--band);margin:0 0 9px}
+.mbox:last-child{margin-bottom:0}
+.mbox em{display:block;font-style:normal;font-size:11.5px;font-weight:800;
+  color:var(--accent);letter-spacing:.03em;margin-bottom:4px}
+.mbox p{margin:0;font-size:14.5px;line-height:1.7}
+.qa2{margin:0;font-size:13.5px;line-height:1.8;color:var(--ink)}
+
+/* 끊어 읽기 */
+.chunk .crow{padding:9px 0;border-bottom:1px dashed var(--line)}
+.chunk .crow:last-child{border-bottom:0;padding-bottom:0}
+.chunk .ce{font-size:15.5px;font-weight:800;line-height:1.5}
+.chunk .ck{font-size:13.5px;color:var(--soft);margin-top:3px;line-height:1.6}
+.chunk .sub{padding-left:16px;border-left:2px solid var(--line);margin-left:2px}
+
+/* 낱말 한 줄 — 누르면 아래로 펼쳐집니다 */
+.bd .wd{grid-column:1 / -1}
+.bd .wd > summary{display:grid;grid-template-columns:auto 1fr auto;gap:12px;
+  align-items:baseline;padding:6px 0}
+.bd .wd > summary b{font-weight:700;font-size:16px;color:var(--ink)}
+.bd .wd > summary span{color:var(--soft);font-size:14px;min-width:0}
+.bd .wd[open] > summary b{color:var(--accent)}
+.wdin{margin:4px 0 12px;padding:13px 14px;border-radius:12px;background:var(--band)}
+.wdl{margin:0 0 8px;font-size:13.5px;line-height:1.7}
+.wdl:last-child{margin-bottom:0}
+.wdl em{display:inline-block;min-width:72px;font-style:normal;font-size:11.5px;
+  font-weight:800;color:var(--accent);letter-spacing:.02em;vertical-align:top}
+.wdl .v{display:inline-block;width:calc(100% - 78px);vertical-align:top}
+.wdmore{display:grid;grid-template-columns:auto 1fr;gap:5px 11px;align-items:baseline;
+  margin-top:11px;padding-top:11px;border-top:1px dashed var(--line)}
+.wdmore b{font-size:13.5px;font-weight:700}
+.wdmore span{font-size:13px;color:var(--soft)}
+@media (max-width:360px){
+  .wdl em{display:block;min-width:0;margin-bottom:2px}
+  .wdl .v{display:block;width:auto}
+}
+
 /* 「이런 뜻이에요」 안의 머리말 — 느낌과 문법을 가릅니다.
    한 덩어리로 붙여두면 앞쪽(느낌)이 눈에 안 들어옵니다 */
 .nuance em{display:block;font-style:normal;font-size:11.5px;font-weight:800;
@@ -1539,10 +1581,31 @@ function renderToday(){
   save();
 }
 
+/* 낱말 하나의 상세 — 궁금한 것만 눌러 보도록 기본은 닫혀 있습니다.
+   칸이 비어 있으면 그 줄은 아예 안 나옵니다 */
+function wdHTML(d){
+  const row = (k, v) => v ? `<p class="wdl"><em>${k}</em><span class="v">${v}</span></p>` : '';
+  return row('발음', d.rd) + row('기본형', d.base) + row('품사', d.pos)
+    + row('여러 뜻', d.means) + row('이 문장에서', d.why) + row('왜 이 모양', d.form)
+    + (d.more && d.more.length
+        ? `<div class="wdmore">${d.more.map(m =>
+            `<b>${m[0]}</b><span>${m[1]}</span>`).join('')}</div>` : '');
+}
+/* 끊어 읽기 — [영어 덩어리, 한국어] 를 단계별로. 두 번째 줄부터 안으로 들여씁니다 */
+function chunkHTML(s){
+  return `<div class="chunk">${(s.chunk || []).map((c, i) =>
+    `<div class="crow${i ? ' sub' : ''}"><div class="ce">${c[0]}</div>`
+    + `<div class="ck">${c[1]}</div></div>`).join('')}</div>`;
+}
+
 /* 쪼개기 한 칸 — 「짝」 항목만 두 줄 표로 그리고 나머지는 낱말·뜻 한 줄입니다.
    * 가 붙은 쪽이 지금 문장이라 색이 들어옵니다 */
 function bdHTML(s){
   return (s.bd || []).map(p => {
+    /* 세 번째 칸에 상세가 있으면 눌러서 펼칠 수 있는 줄로 그립니다 */
+    if(p[0] !== '짝' && p[2])
+      return `<details class="wd"><summary><b>${p[0]}</b><span>${p[1]}</span></summary>`
+           + `<div class="wdin">${wdHTML(p[2])}</div></details>`;
     if(p[0] !== '짝') return `<b>${p[0]}</b><span>${p[1]}</span>`;
     const a = p[1].split('|');
     let h = '<div class="pair">';
@@ -1555,16 +1618,21 @@ function bdHTML(s){
   }).join('');
 }
 
-/* 뜻 칸 — 설명과 단어 쪼개기를 한 칸에. 문장함 · 학습하기 · 복습이 같이 씁니다 */
+/* 뜻 칸 — 네 묶음으로 나눠 그립니다 : 뜻 · 끊어 읽기 · 낱말 풀이 · 왜 이렇게 쓰나요
+   ⚠ 쪼개기를 그리는 곳이 두 군데(복습·문장함 / 학습하기)라 둘 다 이 함수를 씁니다.
+     한쪽만 고치면 다른 쪽이 옛 모양으로 남습니다 (2026-11-10 에 겪음).
+   open 이 참이면 「뜻」 하나만 펼쳐집니다 — 오늘의 문장·복습이 그렇습니다 */
 function meanHTML(s, open){
-  return `<details class="more"${open ? ' open' : ''}><summary>이런 뜻이에요</summary>
-      <div class="in2">
-        ${s.lit ? `<p class="nuance" style="margin:0"><em>직역</em>${s.lit}</p>` : ''}
-        <p class="nuance" style="margin:${s.lit ? '11px' : '0'} 0 0"><em>느낌</em>${s.ko2}</p>
-        <p class="nuance" style="margin:11px 0 0"><em>왜?</em>${s.when}</p>
-        <div class="sec2" style="margin-top:12px"><div class="bd">${bdHTML(s)}</div></div>
-      </div>
-    </details>`;
+  const grp = (title, inner, on) =>
+    `<details class="grp"${on ? ' open' : ''}><summary>${title}</summary>`
+    + `<div class="grpin">${inner}</div></details>`;
+  const box = (k, v) => v ? `<div class="mbox"><em>${k}</em><p>${v}</p></div>` : '';
+  return `<div class="means">`
+    + grp('뜻', box('자연스러운 뜻', s.ko) + box('직역', s.lit) + box('느낌', s.ko2), open)
+    + (s.chunk && s.chunk.length ? grp('끊어 읽기', chunkHTML(s)) : '')
+    + grp('낱말 풀이', `<div class="bd">${bdHTML(s)}</div>`)
+    + (s.when ? grp('왜 이렇게 쓰나요', `<p class="qa2">${s.when}</p>`) : '')
+    + `</div>`;
 }
 
 /* 카드 속 내용 — 오늘 화면과 문장함이 같이 씁니다 */
@@ -1809,8 +1877,7 @@ function learnHTML(s, done){
     </div>
     <p class="tryn" id="lrnTry"></p>
     </div>
-    <p class="nuance">${s.ko2} ${s.when}</p>
-    <div class="sec2"><div class="bd">${bdHTML(s)}</div></div>
+    <div class="sec2">${meanHTML(s, true)}</div>
     ${swapHTML(s)}
     <details class="more"><summary>더 알고 싶어요</summary>
       <div class="in2">
@@ -2644,7 +2711,7 @@ function makeHTML(){
       : ''}
 
     ${ok ? meanHTML(s) : ''}
-    ${ok && pat && pat.q ? `<details class="mkwhy"><summary>왜 이렇게 쓰나요</summary>
+    ${ok && pat && pat.q ? `<details class="mkwhy"><summary>바꿔 쓰는 법</summary>
       <p class="qa">${pat.q}</p></details>` : ''}
     ${ok ? `<button class="btn ghost" id="mkNext" style="margin-top:16px">다음 문장</button>` : ''}
   </div>`;

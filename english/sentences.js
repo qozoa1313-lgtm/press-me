@@ -4,10 +4,14 @@
    S(day, 영어, 뜻, 이런느낌, 발음, 쪼개기, 이런순간에, 예시대화, 비슷한표현, 직역)
      예시대화 · 비슷한표현 = [영어, 뜻, 한글발음] 세 개씩
      뜻(ko)  = 문제로 나오는 자연스러운 한국어. 영어에 없는 말을 넣지 않는다
-     직역(lit) = 영어 차례대로 옮긴 것. 답을 본 뒤에만 보여준다 */
+     직역(lit) = 영어 차례대로 옮긴 것. 답을 본 뒤에만 보여준다
+     끊어읽기(chunk) = [[영어 덩어리, 한국어], ...] 큰 덩어리부터 작은 덩어리로
+     쪼개기(bd) 세 번째 칸 = 낱말 상세. 누르면 펼쳐진다
+        { rd 발음, base 기본형, pos 품사, means 여러 뜻,
+          why 이 문장에서 그 뜻인 까닭, form 왜 이 모양인지, more [[표현, 뜻], ...] } */
 
-const S = (day, en, ko, ko2, rd, bd, when, ex, sim, lit) =>
-  ({ id: 'd' + day, day, en, ko, ko2, rd, bd, when, ex, sim, lit });
+const S = (day, en, ko, ko2, rd, bd, when, ex, sim, lit, chunk) =>
+  ({ id: 'd' + day, day, en, ko, ko2, rd, bd, when, ex, sim, lit, chunk });
 
 const SENTENCES = [
 
@@ -183,13 +187,52 @@ S(15, "I like making things.", "뭔가 만드는 걸 좋아해요.",
 S(16, "I like having a simple routine.", "단순한 루틴을 좋아해요.",
   "「매일 똑같은 흐름이 편해요」라는 뜻이에요.",
   "아이 라익 해빙 어 심플 루틴",
-  [["I","나"],["like","좋아하다 (동사 · 움직임)"],["having","가지는 것을"],["a simple routine","단순한 하루 틀"],["짝","*I like it simple|나 단순한 게 좋아|I'm keeping it simple|나 단순하게 하는 중이야"]],
+  [["I","나는",{rd:"아이",base:"I",pos:"사람을 가리키는 말 (대명사)",means:"나",
+     why:"좋아하는 사람이 누구인지 말해요",
+     form:"영어에서 「나」는 문장 어디에 있든 늘 대문자 I 예요"}],
+   ["like","좋아한다",{rd:"라익",base:"like",pos:"움직임·마음을 나타내는 말 (동사)",
+     means:"좋아하다 · ~처럼 · ~같은",
+     why:"뒤에 「좋아하는 대상」이 바로 오니까 「좋아하다」예요",
+     form:"I 뒤에서는 모양이 안 바뀌어요. He 였다면 likes 가 돼요",
+     more:[["like this","이렇게"],["feel like it","그걸 하고 싶다"],
+           ["looks like rain","비 올 것 같다"]]}],
+   ["having","갖는 것을",{rd:"해빙",base:"have",
+     pos:"동사 have 에 -ing 를 붙여 「~하는 것」으로 만든 말",
+     means:"가지다 · 먹다 · 겪다 · 시간을 보내다",
+     why:"뒤에 a simple routine(일상 습관)이 오니까 「갖다」예요",
+     form:"like 뒤에 「~하는 것」을 넣으려고 -ing 를 붙였어요. have(갖다) → having(갖는 것). "
+        + "like 뒤에 to have 도 쓸 수 있어요 — -ing 만 오는 건 아니에요",
+     more:[["having a routine","일상 습관을 갖는 것"],["having lunch","점심을 먹는 것"],
+           ["having fun","즐거운 시간을 보내는 것"],["having a problem","문제를 겪는 것"],
+           ["having a headache","머리가 아픈 것"]]}],
+   ["a","하나의",{rd:"어",base:"a",pos:"「하나」를 나타내는 말 (관사)",
+     means:"하나의 · 어떤",
+     why:"특별히 정해진 루틴이 아니라 그냥 「루틴 하나」예요",
+     form:"routine 은 셀 수 있는 말이라 하나일 때는 앞에 a 가 꼭 필요해요. "
+        + "한국어 뜻에서는 「하나의」를 빼도 자연스럽지만 영어에서는 뺄 수 없어요. "
+        + "뒤에 simple 이 끼어들어 a simple routine 이 돼요",
+     more:[["a day","하루"],["an apple","사과 하나 (모음 소리 앞에서는 an)"],
+           ["the routine","(정해진) 그 루틴"]]}],
+   ["simple","단순한",{rd:"심플",base:"simple",pos:"꾸미는 말 (형용사)",
+     means:"단순한 · 쉬운 · 간단한",
+     why:"routine 이 어떤 루틴인지 꾸며 줘요",
+     form:"꾸미는 말은 꾸밈받는 말 앞에 와요. simple routine 이지 routine simple 이 아니에요",
+     more:[["a simple answer","쉬운 답"],["keep it simple","단순하게 하다"]]}],
+   ["routine","일상 습관",{rd:"루틴",base:"routine",pos:"이름을 나타내는 말 (명사)",
+     means:"일상 습관 · 늘 하는 순서 · 틀에 박힌",
+     why:"매일 같은 흐름으로 하는 일을 말해요",
+     form:"하나를 말하니까 routines 가 아니라 routine 이에요",
+     more:[["daily routine","하루 일과"],["morning routine","아침에 늘 하는 것"]]}],
+   ["짝","*I like it simple|나 단순한 게 좋아|I'm keeping it simple|나 단순하게 하는 중이야"]],
   'routine 은 "매일 같은 흐름"이에요. 복수 routines 보다 a simple routine 이 말할 때 자연스러워요.',
   [["A: Do you plan your days?","하루 계획 세우세요?","두유 플랜 유어 데이즈?"],
    ["B: I like having a simple routine.","단순한 루틴이 좋아요.","아이 라익 해빙 어 심플 루틴"]],
   [["I keep my days simple.","하루를 단순하게 둬요.","아이 킵 마이 데이즈 심플"],
    ["I like a steady rhythm.","일정한 리듬이 좋아요.","아이 라익 어 스테디 리듬"]],
-  "나는 단순한 루틴을 가지고 있는 걸 좋아해요."),
+  "나는 단순한 루틴을 가지고 있는 걸 좋아해요.",
+  [["I / like / having a simple routine","나는 / 좋아한다 / 단순한 일상 습관을 갖는 것을"],
+   ["having / a simple routine","갖는 것을 / 하나의 단순한 일상 습관"],
+   ["a / simple / routine","하나의 / 단순한 / 일상 습관"]]),
 
 S(17, "I spend a lot of time at home.", "집에서 시간을 많이 보내요.",
   "「집순이예요」를 돌려 말하는 방법이에요.",
