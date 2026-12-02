@@ -1243,6 +1243,35 @@ function near1(a, b){
   }
   return bad + (a.length - i) + (b.length - j) <= 1;
 }
+/* 쓰기에서만 쓰는 「오타로 보이는가」 — 말하기 채점(near1)은 그대로 둡니다.
+   near1 보다 너그럽습니다 :
+     ① 같은 글자를 다른 차례로 쓴 것 (futuer / the→teh) — 길이가 같을 때만
+     ② 여섯 글자 이상 낱말은 두 글자까지 (futer / future)
+   짧은 낱말은 ① 만 봐줍니다. it↔at 처럼 글자가 다르면 그냥 다른 낱말입니다 */
+function sameLetters(a, b){
+  return a.length === b.length
+      && a.split('').sort().join('') === b.split('').sort().join('');
+}
+/* 글자를 몇 번 고쳐야 같아지는가 — 바꾸기·빼기·넣기·자리바꾸기 각 1번 */
+function editDist(a, b){
+  const m = a.length, n = b.length, d = [];
+  for(let x = 0; x <= m; x++) d[x] = [x];
+  for(let y = 0; y <= n; y++) d[0][y] = y;
+  for(let x = 1; x <= m; x++) for(let y = 1; y <= n; y++){
+    const c = a[x-1] === b[y-1] ? 0 : 1;
+    d[x][y] = Math.min(d[x-1][y] + 1, d[x][y-1] + 1, d[x-1][y-1] + c);
+    if(x > 1 && y > 1 && a[x-1] === b[y-2] && a[x-2] === b[y-1])
+      d[x][y] = Math.min(d[x][y], d[x-2][y-2] + 1);     /* 두 글자 자리바꾸기 */
+  }
+  return d[m][n];
+}
+function nearTypo(a, b){
+  if(a === b) return true;
+  if(sameLetters(a, b)) return true;                    /* 차례만 바뀐 것 — 길이에 상관없이 */
+  if(Math.min(a.length, b.length) < 4) return false;    /* 짧은 낱말은 여기까지 (it ↔ at 는 딴 낱말) */
+  return editDist(a, b) <= (Math.max(a.length, b.length) >= 6 ? 2 : 1);
+}
+
 /* 꼭 맞으면 1점, 글자 하나 차이면 0.5점 (slack 이 꺼져 있으면 0점) */
 function wScore(a, b, slack){
   if(a === b) return 1;
@@ -1610,7 +1639,7 @@ function wrongList(en, typed){
     if(!n) return;
     let k = left.indexOf(n);
     if(k >= 0){ out.push([g, '자리가 달라요']); left.splice(k, 1); return; }
-    k = left.findIndex(x => near1(x, n));
+    k = left.findIndex(x => nearTypo(x, n));
     if(k >= 0){ out.push([g, '철자를 다시 보세요']); left.splice(k, 1); return; }
     out.push([g, '이 말은 빼세요']);
   });
