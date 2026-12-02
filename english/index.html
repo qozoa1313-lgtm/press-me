@@ -210,6 +210,11 @@ h2.sec{font-size:13px;color:var(--soft);font-weight:700;margin:26px 0 10px;lette
 .bd{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
 .bd b{font-weight:700}
 .bd span{color:var(--soft);font-size:14px}
+/* 「이런 뜻이에요」 안의 머리말 — 느낌과 문법을 가릅니다.
+   한 덩어리로 붙여두면 앞쪽(느낌)이 눈에 안 들어옵니다 */
+.nuance em{display:block;font-style:normal;font-size:11.5px;font-weight:800;
+  color:var(--accent);letter-spacing:.03em;margin-bottom:4px}
+
 /* 되돌리기 띠 — 방금 누른 표시를 취소합니다 */
 .undobar{display:block;width:100%;margin:-4px 0 14px;padding:11px;border-radius:13px;
   background:var(--band);color:var(--soft);font-size:13px;font-weight:700;text-align:center}
@@ -1554,7 +1559,8 @@ function bdHTML(s){
 function meanHTML(s, open){
   return `<details class="more"${open ? ' open' : ''}><summary>이런 뜻이에요</summary>
       <div class="in2">
-        <p class="nuance" style="margin:0">${s.ko2} ${s.when}</p>
+        <p class="nuance" style="margin:0"><em>느낌</em>${s.ko2}</p>
+        <p class="nuance" style="margin:11px 0 0"><em>왜?</em>${s.when}</p>
         <div class="sec2" style="margin-top:12px"><div class="bd">${bdHTML(s)}</div></div>
       </div>
     </details>`;
