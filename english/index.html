@@ -1559,7 +1559,8 @@ function bdHTML(s){
 function meanHTML(s, open){
   return `<details class="more"${open ? ' open' : ''}><summary>이런 뜻이에요</summary>
       <div class="in2">
-        <p class="nuance" style="margin:0"><em>느낌</em>${s.ko2}</p>
+        ${s.lit ? `<p class="nuance" style="margin:0"><em>직역</em>${s.lit}</p>` : ''}
+        <p class="nuance" style="margin:${s.lit ? '11px' : '0'} 0 0"><em>느낌</em>${s.ko2}</p>
         <p class="nuance" style="margin:11px 0 0"><em>왜?</em>${s.when}</p>
         <div class="sec2" style="margin-top:12px"><div class="bd">${bdHTML(s)}</div></div>
       </div>
