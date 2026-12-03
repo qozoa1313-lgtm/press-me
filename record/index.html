@@ -133,13 +133,22 @@ input,textarea{font:inherit;color:inherit}
 
 /* ───── 시작 ───── */
 .hello{font-size:21px;font-weight:700;margin:4px 2px 14px;letter-spacing:-.01em}
-.gseg{margin-bottom:14px}
+/* 그룹 버튼 — 그룹마다 색(--c) */
+.gchips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 12px}
+.gchips button{display:flex;align-items:center;gap:7px;min-height:40px;max-width:100%;padding:0 15px;border-radius:999px;font-size:15px;color:var(--ink);border:1.5px solid var(--cl);background:linear-gradient(var(--cb),var(--cb)),var(--card)}
+.gchips button i{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none}
+.gchips button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gchips button.on{background:var(--c);border-color:var(--c);color:var(--con);font-weight:700}
+.gchips button.on i{background:var(--con)}
+.gchips button.new{border:1.5px dashed var(--line);background:none;color:var(--soft)}
 .actgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .act{min-height:76px;padding:14px 16px;text-align:left;font-size:16px;font-weight:600;display:flex;align-items:center;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
 .act:hover{border-color:var(--sage)}
 .act:active{background:var(--sage-bg)}
 .act.add{border-style:dashed;color:var(--soft);font-weight:500;justify-content:center;box-shadow:none;background:transparent}
+.act:not(.add){border-left:5px solid var(--c,var(--line))}
 .actgrid.editing{grid-template-columns:1fr}
+.actgrid.editing .gedit{background:linear-gradient(var(--cb),var(--cb)),var(--card);box-shadow:none}
 .actgrid.editing .act{min-height:56px;gap:8px;cursor:default}
 .act .nm{flex:1}
 .act .ctl{display:flex;gap:2px}
@@ -314,6 +323,9 @@ input,textarea{font:inherit;color:inherit}
 .pal{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px 28px}
 .pal button{width:26px;height:26px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line)}
 .pal button.on{box-shadow:0 0 0 2px var(--ink)}
+.pal12{display:grid;grid-template-columns:repeat(6,1fr);gap:12px 0;justify-items:center;margin:6px 0 4px}
+.pal12 button{width:36px;height:36px;border-radius:50%;border:3px solid var(--card)}
+.pal12 button.on{box-shadow:0 0 0 2.5px var(--ink)}
 .ctl2{display:flex;gap:0;flex:none}
 .ctl2 button{font-size:13px;color:var(--soft);padding:6px 7px;border-radius:8px}
 .ctl2 button:hover{background:var(--sunk);color:var(--ink)}
@@ -505,12 +517,9 @@ textarea::placeholder,.search input::placeholder{color:var(--faint)}
         <div class="pkhd"><button class="iconbtn pkback" id="pkBack" aria-label="닫기">‹</button><h2 class="hello" id="pkTitle">오늘은 무엇을 해볼까요?</h2></div>
         <div id="qStart"></div>
         <div id="recentBox"></div>
-        <div class="seg gseg" id="groupSeg">
-          <button data-g="daily">일상</button>
-          <button data-g="levelup">레벨업</button>
-        </div>
+        <div class="gchips" id="groupSeg"></div>
         <div class="actgrid" id="actGrid"></div>
-        <div class="editbar"><button class="linkbtn" id="toManage">그룹 관리 ›</button><button class="linkbtn" id="editActs">목록 편집</button></div>
+        <div class="editbar"><button class="linkbtn hidden" id="toManage">그룹 순서 · 보관 · 삭제 ›</button><button class="linkbtn" id="editActs">이름 · 색 · 목록 바꾸기</button></div>
         <!-- 예전 준비 화면에 있던 말풍선 고르기 — 시작 전에 고를 수 있게 여기로 옮김 -->
         <div class="bubready" id="bubReady">
           <div class="flab" style="margin:16px 2px 6px">말풍선 분위기<small>사진 위에 가끔 뜨는 한마디</small></div>
@@ -943,6 +952,7 @@ textarea::placeholder,.search input::placeholder{color:var(--faint)}
       <button class="iconbtn" id="nmClose" aria-label="닫기">✕</button>
     </div>
     <input id="nmInput" class="date-in txt-in" maxlength="30" placeholder="예: SQL 공부" autocomplete="off">
+    <div class="hidden" id="nmColorBox"><div class="flab">색</div><div class="pal12" id="nmPal"></div></div>
     <div class="foot">
       <span class="grow"></span>
       <button class="btn ghost" id="nmCancel">취소</button>
@@ -1025,7 +1035,7 @@ const BEFORE_KEY = 'myrecord.v1.before';   // 복원 · 전체 삭제 직전 상
 
 /* 1차 수동 일기의 옛 분류 — 이름을 보여주는 데만 씁니다. 새 기록에는 쓰지 않고, 아무 활동에도 자동으로 붙이지 않습니다 */
 const OLD_CAT = { english:'영어', interview:'면접', drawing:'도면', project:'프로젝트', etc:'기타' };
-/* 그룹 색 — 차분한 색만 */
+/* 그룹 색 — 저장에는 id 만 들어갑니다(id 는 바꾸지 말 것). 회색은 모르는 색일 때 쓰므로 맨 끝. dark = 위에 올리는 글자를 어둡게 */
 const COLORS = [
   { id:'sage',   hex:'#7C9A82', name:'세이지' },
   { id:'blue',   hex:'#6E95B5', name:'파랑' },
@@ -1033,9 +1043,15 @@ const COLORS = [
   { id:'amber',  hex:'#C4925E', name:'호박' },
   { id:'teal',   hex:'#5E9E92', name:'청록' },
   { id:'rose',   hex:'#B0776F', name:'장미' },
+  { id:'red',    hex:'#CC5F55', name:'빨강' },
+  { id:'pink',   hex:'#D987A5', name:'분홍' },
+  { id:'yellow', hex:'#D8B23F', name:'노랑', dark:true },
+  { id:'lime',   hex:'#9DB84F', name:'연두', dark:true },
+  { id:'navy',   hex:'#5468A8', name:'남색' },
   { id:'grey',   hex:'#A39E94', name:'회색' },
 ];
-const colorHex = id => (COLORS.find(c => c.id === id) || COLORS[COLORS.length - 1]).hex;
+const colorOf = id => COLORS.find(c => c.id === id) || COLORS[COLORS.length - 1];
+const colorHex = id => colorOf(id).hex;
 const WD = ['일','월','화','수','목','금','토'];
 
 const $ = id => document.getElementById(id);
@@ -1079,6 +1095,8 @@ const liveGroups = () => db.groups.filter(g => !g.archived);
 const actsIn = gid => db.acts.filter(a => a.groupId === gid && !a.removed);
 const gName = id => groupOf(id)?.name || '분류 없음';
 const gColor = id => groupOf(id) ? colorHex(groupOf(id).color) : 'var(--faint)';
+const gOn = id => groupOf(id) && colorOf(groupOf(id).color).dark ? '#2F332F' : '#fff';   // 그룹 색 위에 올리는 글자
+const gVars = id => `--c:${gColor(id)};--cb:${gColor(id)}1f;--cl:${gColor(id)}73;--con:${gOn(id)}`;   // 진한 색 · 옅은 바탕 · 테두리 · 글자
 const gDot = id => `<i class="gdot" style="background:${gColor(id)}"></i>`;
 /* 타이머 기록: 연결된 활동이 있으면 그 활동의 「지금」 이름 · 그룹, 없으면 기록 당시 이름 · 그룹 */
 const sAct = s => actOf(s.activityId);
@@ -2535,13 +2553,16 @@ $('recentBox').addEventListener('click', e => {
 function paintActs(){
   fixHomeGroup();
   const gs = liveGroups();
-  $('groupSeg').innerHTML = gs.map(g => `<button data-g="${g.id}" class="${g.id === homeGroup ? 'on' : ''}">${gDot(g.id)}${esc(g.name)}</button>`).join('');
-  $('groupSeg').style.flexWrap = gs.length > 3 ? 'wrap' : '';
+  $('groupSeg').innerHTML = gs.map(g => `<button data-g="${g.id}" class="${g.id === homeGroup ? 'on' : ''}" style="${gVars(g.id)}"><i></i><span>${esc(g.name)}</span></button>`).join('')
+    + '<button class="new" data-gnew="1">＋ 새 그룹</button>';
   const list = actsIn(homeGroup);
   $('actGrid').classList.toggle('editing', editActs);
-  $('editActs').textContent = editActs ? '편집 끝' : '목록 편집';
-  $('actGrid').innerHTML = !homeGroup ? '<div class="empty" style="grid-column:1/-1">「그룹 관리」에서 그룹을 먼저 만들어 주세요.</div>' : (editActs
-    ? list.map((a, i) => `<div class="act"><span class="nm">${esc(a.name)}</span><span class="ctl">
+  $('actGrid').style.cssText = homeGroup ? gVars(homeGroup) : '';
+  $('editActs').textContent = editActs ? '편집 끝' : '이름 · 색 · 목록 바꾸기';
+  $('toManage').classList.toggle('hidden', !editActs);
+  $('actGrid').innerHTML = !homeGroup ? '<div class="empty" style="grid-column:1/-1">「＋ 새 그룹」으로 그룹을 먼저 만들어 주세요.</div>' : (editActs
+    ? `<div class="act gedit"><span class="nm">${esc(gName(homeGroup))}</span><span class="ctl"><button data-gedit="${homeGroup}">그룹 이름 · 색</button></span></div>`
+      + list.map((a, i) => `<div class="act"><span class="nm">${esc(a.name)}</span><span class="ctl">
         <button data-up="${a.id}" ${i === 0 ? 'disabled' : ''} aria-label="위로">↑</button>
         <button data-down="${a.id}" ${i === list.length - 1 ? 'disabled' : ''} aria-label="아래로">↓</button>
         <button data-ren="${a.id}">이름</button><button data-rm="${a.id}">빼기</button></span></div>`).join('')
@@ -2596,9 +2617,13 @@ function restoreAct(id){
   commit(() => { actOf(id).removed = false; });
 }
 
+function setHomeGroup(id){ homeGroup = id; prefs.homeGroup = id; savePrefs(); paintActs(); }
 $('groupSeg').addEventListener('click', e => {
-  const b = e.target.closest('[data-g]'); if (!b) return;
-  homeGroup = b.dataset.g; prefs.homeGroup = homeGroup; savePrefs(); paintActs();
+  if (e.target.closest('[data-gnew]')) return openName('새 그룹', '', (name, color) => {
+    const id = addGroup(name, color); if (id) setHomeGroup(id);   // 만든 그룹을 바로 골라 둡니다
+    return id;
+  }, freeColor());
+  const b = e.target.closest('[data-g]'); if (b) setHomeGroup(b.dataset.g);
 });
 $('editActs').onclick = () => { editActs = !editActs; paintActs(); };
 $('toManage').onclick = () => { switchTab('set'); $('manage').scrollIntoView({ block:'start' }); };
@@ -2606,32 +2631,43 @@ $('actGrid').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.act){ const a = actOf(b.dataset.act); if (a) pickAct(a, a.groupId); return; }
   if (b.dataset.add){ const gid = homeGroup; return openName(`${gName(gid)}에 활동 추가`, '', name => !!addAct(gid, name)); }
+  if (b.dataset.gedit){ const g = groupOf(b.dataset.gedit); return openName('그룹 이름 · 색', g.name, (name, color) => renameGroup(g.id, name, color), g.color); }
   if (b.dataset.ren){ const a = actOf(b.dataset.ren); return openName('활동 이름 바꾸기', a.name, name => renameAct(a.id, name)); }
   if (b.dataset.up) return moveAct(b.dataset.up, -1);
   if (b.dataset.down) return moveAct(b.dataset.down, 1);
   if (b.dataset.rm) return removeAct(b.dataset.rm);
 });
 
-/* 이름 입력 시트 — 활동 · 그룹 추가와 이름 바꾸기에 같이 씁니다 */
-let nmOnSave = null;
-function openName(title, value, onSave){
-  nmOnSave = onSave;
+/* 이름 입력 시트 — 활동 · 그룹 추가와 이름 바꾸기에 같이 씁니다. color 를 주면(그룹) 색도 고릅니다 */
+let nmOnSave = null, nmColor = null;
+function paintNmPal(){
+  $('nmColorBox').classList.toggle('hidden', !nmColor);
+  $('nmPal').innerHTML = !nmColor ? '' : COLORS.map(c => `<button data-nc="${c.id}" class="${c.id === nmColor ? 'on' : ''}" style="background:${c.hex}" aria-label="${c.name}" aria-pressed="${c.id === nmColor}"></button>`).join('');
+}
+$('nmPal').addEventListener('click', e => { const b = e.target.closest('[data-nc]'); if (b){ nmColor = b.dataset.nc; paintNmPal(); } });
+function openName(title, value, onSave, color){
+  nmOnSave = onSave; nmColor = color || null; paintNmPal();
+  $('nmInput').placeholder = nmColor ? '예: 운동' : '예: SQL 공부';
   $('nmTitle').textContent = title;
   $('nmInput').value = value || '';
   $('nmScrim').classList.remove('hidden');
-  $('nmInput').focus();
+  if (!nmColor) $('nmInput').focus();   // 색도 고르는 창은 휴대폰 글자판이 색을 가리지 않게 바로 열지 않습니다
 }
 const closeName = () => $('nmScrim').classList.add('hidden');
 function saveName(){
   const name = $('nmInput').value.trim().replace(/\s+/g, ' ');
   if (!name){ toast('이름을 적어주세요.', true); return; }
-  if (nmOnSave && nmOnSave(name) === false) return;   // 겹치는 이름이면 시트를 열어 둡니다
+  if (nmOnSave && nmOnSave(name, nmColor) === false) return;   // 겹치는 이름이면 시트를 열어 둡니다
   closeName();
 }
 $('nmSave').onclick = saveName;
 $('nmCancel').onclick = closeName;
 $('nmClose').onclick = closeName;
-$('nmInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); saveName(); } });
+$('nmInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing){
+  e.preventDefault();
+  if (nmColor && matchMedia('(pointer:coarse)').matches) $('nmInput').blur();   // 휴대폰: 글자판만 닫고 색을 고르게
+  else saveName();
+} });
 
 /* ───── 타이머 기록 보기 ─────
    같은 날 · 같은 활동은 합계로 한 줄, 누르면 한 번 한 번의 시작 · 종료 시각이 펼쳐집니다 */
@@ -2846,7 +2882,7 @@ function paintRing(id, date, home){
     if (fold) return;
     const [nx, ny] = rPt(R0 - 14, (deg(it, it.start) + deg(it, it.end)) / 2);
     rEl('circle', { cx:nx, cy:ny, r:9, fill:gColor(it.gid), 'pointer-events':'none' }, svg);
-    rEl('text', { x:nx, y:ny + 4, 'text-anchor':'middle', 'font-size':11, 'font-weight':700, fill:'#fff', 'pointer-events':'none' }, svg).textContent = i + 1;
+    rEl('text', { x:nx, y:ny + 4, 'text-anchor':'middle', 'font-size':11, 'font-weight':700, fill:gOn(it.gid), 'pointer-events':'none' }, svg).textContent = i + 1;
   });
   if (fold){
     box.querySelector('.rmini').innerHTML = `<span>${hs ? `<b>${sum}</b>` : `<b>${sum}</b> 집중`}<br>지금 하는 것까지 함께 그려져요</span>`;
@@ -3290,18 +3326,18 @@ function renderComfort(){
 }
 
 /* ───── 그룹 및 활동 관리 (설정) ─────
-   시작 화면 「목록 편집」과 같은 함수(addAct · renameAct · moveAct · removeAct …)를 씁니다 */
+   시작하기 창과 같은 함수(addAct · renameAct · moveAct · removeAct …)를 씁니다 */
 let mgPal = null;   // 색을 고르는 중인 그룹 id
 const dupGroup = (name, except) => db.groups.some(g => g.name === name && g.id !== except);
-function addGroup(name){
+const freeColor = () => { const used = db.groups.map(g => g.color); return (COLORS.find(c => !used.includes(c.id)) || COLORS[0]).id; };   // 아직 안 쓴 색
+function addGroup(name, color){
   if (dupGroup(name)){ toast('이미 있는 그룹 이름이에요.', true); return false; }
-  const used = db.groups.map(g => g.color);
-  const color = (COLORS.find(c => !used.includes(c.id)) || COLORS[0]).id;
-  return commit(() => { db.groups.push({ id:newId(), name, color, archived:false }); });
+  const id = newId();
+  return commit(() => { db.groups.push({ id, name, color, archived:false }); }) && id;
 }
-function renameGroup(id, name){
+function renameGroup(id, name, color){
   if (dupGroup(name, id)){ toast('이미 있는 그룹 이름이에요.', true); return false; }
-  return commit(() => { groupOf(id).name = name; });   // id 그대로 → 지난 기록도 새 이름으로
+  return commit(() => { const g = groupOf(id); g.name = name; if (color) g.color = color; });   // id 그대로 → 지난 기록도 새 이름 · 새 색으로
 }
 function moveGroup(id, dir){
   return commit(() => {
@@ -3410,7 +3446,7 @@ $('mgList').addEventListener('click', e => {
 $('mgList').addEventListener('change', e => {
   const s = e.target.closest('[data-amove]'); if (s && s.value) setActGroup(s.dataset.amove, s.value);
 });
-$('gAdd').onclick = () => openName('그룹 추가', '', addGroup);
+$('gAdd').onclick = () => openName('그룹 추가', '', addGroup, freeColor());
 $('mgOrphan').addEventListener('click', async e => {
   if (!e.target.closest('#orLink')) return;
   const om = orphanMatches(); if (!om.length) return;
