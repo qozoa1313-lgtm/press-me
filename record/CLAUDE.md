@@ -23,7 +23,8 @@ https://qozoa1313-lgtm.github.io/press-me/record/
 - 옛 영어·면접 등 일기는 아무 활동에도 자동으로 안 붙임(「분류 없음」+옛 분류 표시). 2차 버전 버그로 id 어긋난 타이머 기록은 설정에서 확인 후에만 이음 · activities · reviews(7일 돌아보기 답) · checks(14일 점검 답) · savedQuotes · checkStart
 - 예전 자료는 열 때 빈 칸만 덧붙임(migrate). records 내용은 손대지 않음. 예전 백업 복원 시 백업에 없는 칸은 지금 것 유지
 - 기본 그룹 id daily·levelup, 기본 활동 id d1~d4·l1~l4 고정 — 예전 기록이 그대로 이어지게
-- prefs(기기별, 백업 안 됨): hideTime · hideStats · showQuotes · askNote · quotes(문장 뽑기 기록 14일) · checkLater · checkHidden
+- 시작하면 늘 시간이 보임(2026-12-03 유진님 결정): 타이머의 「시간 숨기기」는 그 타이머 한 번만(prefs.hideNow{id,hide}), 설정의 「타이머 시간 숨기기」를 켜면 시작할 때마다(prefs.hideAlways). 예전 prefs.hideTime 은 한 번 누르면 계속 남던 값이라 안 읽음
+- prefs(기기별, 백업 안 됨): hideNow · hideAlways · hideStats · showQuotes · askNote · quotes(문장 뽑기 기록 14일) · checkLater · checkHidden
 - 14일 점검: 1일 차 = checkStart 또는 가장 이른 타이머 날짜. 날짜(현지) 기준 15일 차부터 시작 화면에 작은 카드. 점검 1번 하면 다시 안 띄움. 점수 없음, 답에 맞는 참고 안내 3종
 - 화면 켜짐 유지는 「진행 중」에만. 쉬는 중·끝나면 풂. 실패해도 타이머 계산과 무관
 - 시작 화면 = 「시작하기」 버튼 + 오늘 동그라미 + 오늘 기록 목록. 「시작하기」 → 새 창(#pickPage: 문장 · 최근 활동 · 그룹 · 활동 · 이름 · 색 · 목록 바꾸기)에서 활동을 누르면 **「하기 전 생각」 창(#pbScrim) → 「시작」을 누른 순간이 start** + 사진 고르기 창 + 7초 「취소」 (2026-12-02 유진님 결정. 2026-11-10 의 「누르면 바로 시작」을 바꿈. 예전 「고르면 준비 화면 → 시작하기」는 없앰, 준비 화면 코드는 남아 있으나 안 씀). 준비 화면에 있던 말풍선 분위기 · 자동 표시(#bubReady)는 새 창 아래로 옮김

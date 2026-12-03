@@ -671,7 +671,7 @@ textarea::placeholder,.search input::placeholder{color:var(--faint)}
     <section class="card sec" id="comfort">
       <h3>편안하게 사용하기</h3>
       <p>모두 선택 사항이에요. 켜도 꺼도 활동 기록은 똑같이 저장됩니다.</p>
-      <label class="tgl"><span>타이머 시간 숨기기<small>진행 중에 숫자 대신 「진행 중」만 보여요</small></span><input type="checkbox" id="pHideTime"></label>
+      <label class="tgl"><span>타이머 시간 숨기기<small>켜 두면 시작할 때마다 숫자 대신 「진행 중」만 보여요</small></span><input type="checkbox" id="pHideTime"></label>
       <label class="tgl"><span>요약 통계 숨기기<small>오늘 · 7일 합계 시간과 횟수를 숨겨요</small></span><input type="checkbox" id="pHideStats"></label>
       <label class="tgl"><span>좋은 문장 보기<small>단계마다 하루 한 문장</small></span><input type="checkbox" id="pShowQuotes"></label>
       <label class="tgl"><span>활동 후 기분 · 경험 질문<small>마친 뒤 기분과 경험을 남기는 칸을 보여줘요</small></span><input type="checkbox" id="pAskNote"></label>
@@ -1249,7 +1249,9 @@ let openAll = false;
 
 /* 「편안하게 사용하기」 — 기기마다 따로 기억합니다 */
 const P = {
-  hideTime:   () => prefs.hideTime === true,
+  /* 시작하면 늘 시간이 보입니다. 타이머의 「시간 숨기기」는 그 타이머 한 번만(hideNow), 설정에서 켜면 시작할 때마다(hideAlways).
+     예전 prefs.hideTime 은 한 번 누르면 다음 타이머까지 남던 값이라 이제 읽지 않습니다 */
+  hideTime:   () => prefs.hideNow && prefs.hideNow.id === (timer ? timer.id : done) ? prefs.hideNow.hide === true : prefs.hideAlways === true,
   hideStats:  () => prefs.hideStats === true,
   showQuotes: () => prefs.showQuotes !== false,
   askNote:    () => prefs.askNote !== false,
@@ -2387,7 +2389,7 @@ $('fStage').addEventListener('click', e => { if (land && !e.target.closest('.bub
 addEventListener('resize', () => { if (land) paintLand(); });
 $('fPause').onclick = () => (timer && timer.segStart ? pauseTimer() : resumeTimer());
 $('fStop').onclick = finishTimer;
-$('tToggle').onclick = () => { prefs.hideTime = !P.hideTime(); savePrefs(); renderAll(); };
+$('tToggle').onclick = () => { if (!timer) return; prefs.hideNow = { id:timer.id, hide:!P.hideTime() }; savePrefs(); renderAll(); };
 
 /* 마무리 화면 — 기분 여러 개 + 경험 네 칸(탭으로 바꿔 가며 써도 각 칸 내용은 남아 있음) */
 let done = null;    // 방금 저장한 타이머 기록 id
@@ -3300,9 +3302,9 @@ addEventListener('keydown', e => {
 }, true);
 
 /* ───── 편안하게 사용하기 · 모은 문장 ───── */
-const PREF_BOX = { pHideTime:['hideTime', false], pHideStats:['hideStats', false], pShowQuotes:['showQuotes', true], pAskNote:['askNote', true] };
+const PREF_BOX = { pHideTime:['hideAlways', false], pHideStats:['hideStats', false], pShowQuotes:['showQuotes', true], pAskNote:['askNote', true] };
 for (const [id, [k]] of Object.entries(PREF_BOX)){
-  $(id).addEventListener('change', () => { prefs[k] = $(id).checked; savePrefs(); renderAll(); });
+  $(id).addEventListener('change', () => { prefs[k] = $(id).checked; if (k === 'hideAlways') delete prefs.hideNow; savePrefs(); renderAll(); });
 }
 $('savedList').addEventListener('click', e => {
   const b = e.target.closest('[data-unsave]'); if (!b) return;
