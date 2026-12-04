@@ -210,6 +210,15 @@ h2.sec{font-size:13px;color:var(--soft);font-weight:700;margin:26px 0 10px;lette
 .bd{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
 .bd b{font-weight:700}
 .bd span{color:var(--soft);font-size:14px}
+/* 대화 — 상대가 거는 말 */
+.talkask{background:var(--band);border-radius:16px;padding:15px 16px;margin-bottom:14px}
+.talkask .te{margin:0;font-size:17px;font-weight:700;line-height:1.5;
+  display:flex;align-items:center;gap:9px}
+.talkask .te .rnd{width:34px;height:34px;flex:0 0 auto;background:var(--card)}
+.talkask .te .rnd svg{width:17px;height:17px}
+.talkask .tk{margin:5px 0 0;font-size:13.5px;color:var(--soft)}
+.btn.off{opacity:.4;pointer-events:none}
+
 /* 네 묶음 — 뜻 · 끊어 읽기 · 낱말 풀이 · 왜 이렇게 쓰나요 */
 .means{margin-top:2px}
 .means > .grp{border-top:1px solid var(--line)}
@@ -2092,7 +2101,9 @@ function viewReview(c, inRev){
       <button class="btn ghost" id="ansBtn">답 보기</button>
     </div>
     <div id="markBox" class="hide">
-      <div class="row" style="margin-top:10px">${revMode === 'all' ? `
+      ${revMode === 'talk' ? `<button class="btn ghost" id="talkNext"
+        style="margin-top:14px">다음 문장</button>` : ''}
+      <div class="row${revMode === 'talk' ? ' hide' : ''}" style="margin-top:10px">${revMode === 'all' ? `
         <button class="mk3" data-mark="ok"><b>✓</b><span>기억나요</span><i>안 나와요</i></button>
         <button class="mk3" data-mark="mid"><b>△</b><span>헷갈려요</span><i>10분 뒤</i></button>
         <button class="mk3" data-mark="no"><b>✕</b><span>기억 안 나요</span><i>3분 뒤</i></button>` : `
@@ -2534,6 +2545,12 @@ function mark(m){
   if(!c) return;
   pushUndo(m);
   /* 듣기 판도 덤입니다 — 쓰기와 따로 세고, 다음 복습일은 쓰기 쪽만 정합니다 */
+  if(revMode === 'talk'){
+    /* 대화 판은 기록을 건드리지 않습니다 */
+    revLast = null; openRev = null;
+    renderRev();
+    return;
+  }
   if(revMode === 'ear'){
     const dir = dirToday(c);
     if(m === 'ok') dir.ear = true; else delete dir.ear;
@@ -2603,6 +2620,9 @@ function revTabs(){
     ${appMode === 'daily'
       ? `<button class="chip${revMode === 'make' ? ' on' : ''}" data-rmode="make">만들기</button>`
       : ''}
+    ${appMode === 'daily'
+      ? `<button class="chip${revMode === 'talk' ? ' on' : ''}" data-rmode="talk">대화</button>`
+      : ''}
   </div>${undoBar()}`;
 }
 function wireRevTabs(){
@@ -2636,6 +2656,7 @@ function wireRevTabs(){
     revSeen = [];
     openRev = null;
     makeQ = null;        /* 판을 다시 열면 새 문제 — 풀던 것이 남지 않습니다 */
+    talkQ = null;        /* 대화도 범위 고르기부터 다시 */
     renderRev();
   });
 }
@@ -2753,6 +2774,84 @@ function wireMake(){
   document.querySelectorAll('#revBody [data-speak]')
     .forEach(x => x.onclick = () => speak(x.dataset.speak));
 }
+/* ── 대화 ── 상대가 말을 걸면 배운 문장으로 대답합니다. 기록에 안 남습니다 */
+let talkQ = null;     /* { from, to, list:[day...], i } */
+const TALK_N = 4;     /* 한 판에 주고받는 횟수 */
+
+/* 범위 — 나중에 31~60 을 만들면 여기에 한 줄 더합니다 */
+const TALK_RANGE = [[1, 30, '1~30번 문장'], [31, 60, '31~60번 문장']];
+
+function talkHas(from, to){
+  let n = 0;
+  for(let d = from; d <= to; d++) if(byDay(d)) n++;
+  return n;
+}
+function talkPick(from, to){
+  const days = [];
+  for(let d = from; d <= to; d++) if(byDay(d) && (byDay(d).ex || []).length) days.push(d);
+  return { from, to, list: shuffle(days).slice(0, TALK_N), i: 0 };
+}
+/* 범위 고르는 화면 */
+function talkPickHTML(){
+  return `<div class="card">
+    <p class="mkq" style="margin-bottom:16px">어느 문장으로 할까요<b>상대가 말을 걸면 대답해 보세요</b></p>
+    ${TALK_RANGE.map(r => {
+      const n = talkHas(r[0], r[1]);
+      return `<button class="btn${n ? ' ghost' : ' off'}" data-tr="${r[0]}-${r[1]}"
+        ${n ? '' : 'disabled'} style="margin-top:10px">${r[2]}${
+        n ? ` <span style="font-weight:400">· ${n}문장</span>` : ' · 아직 없어요'}</button>`;
+    }).join('')}
+  </div>`;
+}
+/* 상대가 거는 말 — 예시대화의 A줄입니다 */
+function talkAskHTML(s){
+  const a = (s.ex || []).find(x => /^A:/.test(x[0]));
+  if(!a) return '';
+  const en = a[0].replace(/^A:\s*/, '');
+  return `<div class="talkask">
+    <p class="te">${en}<button class="rnd tsay" data-speak="${esc(en)}">${ICO.ear}</button></p>
+    <p class="tk">${a[1]}</p>
+  </div>`;
+}
+function renderTalk(body){
+  clearTimeout(freeTimer);
+  const cnt = document.getElementById('revCnt');
+  if(cnt) cnt.innerHTML = talkQ ? `<b>${talkQ.i + 1} / ${talkQ.list.length}</b>` : '';
+  if(!talkQ){
+    body.innerHTML = revTabs() + talkPickHTML();
+    wireRevTabs();
+    document.querySelectorAll('#revBody [data-tr]').forEach(b => b.onclick = () => {
+      const [f, t] = b.dataset.tr.split('-').map(Number);
+      talkQ = talkPick(f, t);
+      openRev = talkQ.list[0];
+      renderRev();
+    });
+    return;
+  }
+  if(talkQ.i >= talkQ.list.length){
+    body.innerHTML = revTabs() + `<div class="card" style="text-align:center">
+      ${grow(4, 44)}
+      <p class="mkq" style="margin-top:14px">네 번 주고받았어요<b>잘 하셨어요</b></p>
+      <button class="btn ghost" id="talkAgain" style="margin-top:16px">한 번 더</button>
+    </div>`;
+    wireRevTabs();
+    const ag = document.getElementById('talkAgain');
+    if(ag) ag.onclick = () => { talkQ = talkPick(talkQ.from, talkQ.to);
+                                openRev = talkQ.list[0]; renderRev(); };
+    return;
+  }
+  const day = talkQ.list[talkQ.i];
+  openRev = day;
+  const c = cardOf(day) || { day, step:0, log:[], learnedOn:null };
+  body.innerHTML = revTabs() + talkAskHTML(byDay(day)) + viewReview(c, true);
+  wireToday();      /* 말하기 · 쓰기 · 답 보기가 그대로 동작합니다 */
+  wireRevTabs();
+  document.querySelectorAll('#revBody .tsay')
+    .forEach(b => b.onclick = () => speak(b.dataset.speak));
+  const nx = document.getElementById('talkNext');
+  if(nx) nx.onclick = () => { talkQ.i++; revLast = null; renderRev(); };
+}
+
 function renderMake(body){
   clearTimeout(freeTimer);
   const cnt = document.getElementById('revCnt');
@@ -2819,6 +2918,7 @@ function renderRev(){
   sessSave();
   const t = todayStr();
   if(!DB.days[t]) DB.days[t] = { opened:true };
+  if(revMode === 'talk') return renderTalk(body);
   if(revMode === 'make') return renderMake(body);
   if(revMode === 'all') return renderFree(body);
   clearTimeout(freeTimer);
@@ -3590,7 +3690,7 @@ function goMode(m){
   wireNav();
   document.getElementById('gate').classList.add('hide');
   revMode = 'due'; revLang = 'ko'; freeQ = null; revSeen = []; openRev = null;
-  makeQ = null; makeSeen = [];
+  makeQ = null; makeSeen = []; talkQ = null;
   switchTab(m === 'video' ? 'Vid' : 'Today');
 }
 function wireNav(){
@@ -3912,7 +4012,7 @@ if(sess && sess.mode){
   goMode(sess.mode);
   revMode = sess.revMode || 'due';
   /* 영상 쪽에는 듣기·만들기 판이 없습니다 — 그대로 두면 판이 없는 자리에 갇힙니다 */
-  if(sess.mode !== 'daily' && (revMode === 'ear' || revMode === 'make')) revMode = 'due';
+  if(sess.mode !== 'daily' && ['ear', 'make', 'talk'].includes(revMode)) revMode = 'due';
   revLang = sess.revLang || 'ko';
   freeQ   = sess.freeQ || null;
   switchTab(sess.tab || (sess.mode === 'video' ? 'Vid' : 'Today'));
