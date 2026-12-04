@@ -216,7 +216,10 @@ h2.sec{font-size:13px;color:var(--soft);font-weight:700;margin:26px 0 10px;lette
 .wdidiom b{color:var(--accent);font-weight:800}
 
 /* 대화 — 내 차례 줄. 뜻도 가립니다. 단서는 상대가 건 말 하나뿐입니다 */
-.talkme{margin:16px 0 0;font-size:17px;font-weight:700;color:var(--soft)}
+.talkme{margin:16px 0 0;font-size:17px;font-weight:700;color:var(--soft);
+  display:flex;align-items:center;gap:9px}
+.talkme .tmt{flex:1 1 auto;min-width:0;line-height:1.45}
+.talkme .chip{flex:0 0 auto;margin-left:0}
 
 /* 대화 — 상대가 거는 말 */
 .talkask{background:var(--band);border-radius:16px;padding:15px 16px;margin-bottom:14px}
@@ -574,7 +577,7 @@ body.showrd .warm .rdline{display:block}
 .vtop .vtx b{display:block;font-size:14px}
 .vtop .vtx span{display:block;font-size:12px;color:var(--soft);margin-top:2px}
 .rmode{display:flex;gap:8px;margin-bottom:14px}
-.rmode .chip{flex:1;text-align:center}
+.rmode .chip{flex:1;text-align:center;word-break:keep-all;line-height:1.35}
 .fresh{margin-left:7px;padding:3px 8px;border-radius:9px;background:var(--line);
   color:var(--soft);font-size:10.5px;font-weight:700;vertical-align:middle}
 .revcnt b,.revcnt i{display:inline-block;min-width:20px;padding:2px 6px;border-radius:7px;
@@ -2078,7 +2081,9 @@ function viewReview(c, inRev){
     <span class="grl">${grow(c.step, 20)}</span><span class="badge">DAY ${s.day}</span>${
       c.learnedOn === todayStr() ? '<span class="fresh">오늘 배운 문장</span>' : ''}
     ${revMode === 'talk'
-      ? `<p class="talkme">내 차례예요 — 뭐라고 답할까요?</p>`
+      ? `<p class="talkme"><span class="tmt">${
+          talkKo ? s.ko : '내 차례예요 — 뭐라고 답할까요?'}</span>`
+        + `<button class="chip${talkKo ? ' on' : ''}" id="talkKoBtn">뜻 보기</button></p>`
       : revMode === 'ear'
       ? `<button class="btn ol earw" id="revEarB" data-speak="${esc(s.en)}"
           style="margin:16px 0 0">${ICO.ear} 다시 듣기</button>`
@@ -2789,6 +2794,7 @@ function wireMake(){
 }
 /* ── 대화 ── 상대가 말을 걸면 배운 문장으로 대답합니다. 기록에 안 남습니다 */
 let talkQ = null;     /* { from, to, list:[day...], i } */
+let talkKo = false;   /* 대화에서 뜻을 보여줄지 — 단추로 켰다 껐다 합니다 */
 const TALK_N = 4;     /* 한 판에 주고받는 횟수 */
 
 /* 범위 — 나중에 31~60 을 만들면 여기에 한 줄 더합니다 */
@@ -2824,6 +2830,7 @@ function talkAskHTML(s){
   return `<div class="talkask">
     <p class="te">${en}<button class="rnd tsay" data-speak="${esc(en)}">${ICO.ear}</button></p>
     <p class="tk">${a[1]}</p>
+    <p class="rdline">${a[2] || ''}</p>
   </div>`;
 }
 function renderTalk(body){
@@ -2861,6 +2868,15 @@ function renderTalk(body){
   wireRevTabs();
   document.querySelectorAll('#revBody .tsay')
     .forEach(b => b.onclick = () => speak(b.dataset.speak));
+  /* 뜻 보기 — 화면만 바꿉니다. 다시 그리면 답 보기가 닫혀버립니다 */
+  const tkb = document.getElementById('talkKoBtn');
+  if(tkb) tkb.onclick = () => {
+    talkKo = !talkKo;
+    const t = document.querySelector('#revBody .talkme .tmt');
+    if(t) t.textContent = talkKo ? byDay(openRev).ko : '내 차례예요 — 뭐라고 답할까요?';
+    tkb.classList.toggle('on', talkKo);
+  };
+
   const nx = document.getElementById('talkNext');
   if(nx) nx.onclick = () => { talkQ.i++; revLast = null; renderRev(); };
 }
