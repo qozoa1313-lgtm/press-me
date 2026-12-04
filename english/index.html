@@ -210,6 +210,11 @@ h2.sec{font-size:13px;color:var(--soft);font-weight:700;margin:26px 0 10px;lette
 .bd{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
 .bd b{font-weight:700}
 .bd span{color:var(--soft);font-size:14px}
+/* 관용어 배지 — 낱말로 쪼개지 말고 통째로 외우라는 표시 */
+.wdidiom{margin:0 0 10px;padding:6px 10px;border-radius:9px;background:var(--card);
+  font-size:12px;color:var(--soft);font-weight:700;line-height:1.5}
+.wdidiom b{color:var(--accent);font-weight:800}
+
 /* 대화 — 내 차례 줄. 뜻도 가립니다. 단서는 상대가 건 말 하나뿐입니다 */
 .talkme{margin:16px 0 0;font-size:17px;font-weight:700;color:var(--soft)}
 
@@ -1608,7 +1613,10 @@ function wdHTML(d){
   const meansHTML = (means && pick)
     ? means.split(' · ').map(x => x === pick ? '<b class="pick">' + x + '</b>' : x).join(' · ')
     : means;
-  return row('발음', g('rd')) + row('기본형', g('base')) + row('품사', g('pos'))
+  const idiom = g('idiom');
+  return (idiom
+      ? `<p class="wdidiom">관용어 (통째로 굳어진 말) · <b>${idiom}</b></p>` : '')
+    + row('발음', g('rd')) + row('기본형', g('base')) + row('품사', g('pos'))
     + row('여러 뜻', meansHTML) + row('이 문장에서', g('why')) + row('왜 이 모양', g('form'))
     + (more && more.length
         ? `<div class="wdmore">${more.map(m =>
