@@ -310,6 +310,11 @@ input,textarea{font:inherit;color:inherit}
 .sone .top1 button{font-size:13px;color:var(--soft);padding:4px 8px;border-radius:8px}
 .sone .top1 button:hover{background:var(--sunk);color:var(--ink)}
 .sone .tm{font-size:13px;color:var(--soft)}
+.sone .tl{font-size:13px;color:var(--soft);line-height:1.7;margin-top:6px}   /* 켜져 있던 시간 한 줄 — 그 아래에 그때 적은 것 */
+.sone .memo{margin:6px 0 4px 10px}
+.sone .preline{display:block;margin:2px 0 0 10px}
+.sone .fin{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.sone .fin>b{font-size:12px;color:var(--soft)}
 .mtags{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;margin-top:4px}
 .nline{font-size:14px;margin-top:4px;white-space:pre-wrap}
 .nline b{font-size:12px;color:var(--soft);font-weight:600;margin-right:6px}
@@ -2708,23 +2713,28 @@ function segments(s){
   if (Math.abs(out.reduce((a, [x, y]) => a + y - x, 0) - s.activeMs) > 1000) return null;
   return out.filter(([x, y]) => y - x >= 1000);   // 누르자마자 쉰 1초 미만 구간은 빼기
 }
+/* 일어난 순서대로(2026-12-04 유진님 결정): 총 시간 → 하기 전 생각 → 시간 줄마다 그때 적은 🐰 메모 · 쉰 이유 → 마친 뒤(기분 · 느낀 점 …) */
 function sessOne(s){
   const p = pauseMs(s), seg = segments(s), ps = dayParts(s), multi = ps.length > 1;
-  const why = (s.pauses || []).filter(q => q.reason);
-  const after = y => { const q = why.find(q => q.start === y); return q ? `<br><span class="preline">쉼 · ${esc(q.reason)}</span>` : ''; };
   /* 여러 날에 걸친 기록은 시각 앞에 날짜를 붙임 — 어느 날짜에서 열어도 같은 내용 */
   const at = t => multi ? `${fmtMD(ymd(new Date(t)))} ${fmtHm(t)}` : fmtHm(t);
-  const lines = seg && seg.length
-    ? seg.map(([x, y]) => `${at(x)} ~ ${at(y)} (${fmtDur(y - x)})${after(y)}`).join('<br>')
-    : `${at(s.start)} ~ ${at(s.end)}${why.length ? `<br><span class="preline">쉰 이유 · ${why.map(q => esc(q.reason)).join(' · ')}</span>` : ''}`;
+  const why = (s.pauses || []).filter(q => q.reason);
+  const memos = (s.memos || []).map(m => ({ t:m.at, h:`<div class="memo"><div class="mh"><span>🐰 ${multi ? fmtMD(ymd(new Date(m.at))) + ' ' : ''}${memoWhen(m)}</span><button data-mcopy="${s.id}|${m.id}">복사</button></div>${m.text ? `<div class="mt">${esc(m.text)}</div>` : ''}${m.check ? `<div class="mc"><b>검토할 내용</b>${esc(m.check)}</div>` : ''}</div>` }));
+  const byT = list => list.sort((a, b) => a.t - b.t);
+  let body;
+  if (seg && seg.length){
+    const ev = byT([...memos, ...why.map(q => ({ t:q.start, h:`<span class="preline">쉼 · ${esc(q.reason)}</span>` }))]);
+    const under = i => ev.filter(e => seg.filter(([x]) => x <= e.t).length - 1 === i).map(e => e.h).join('');   // 그때 켜져 있던(쉬는 중이면 바로 앞) 시간 줄 아래, 첫 줄보다 앞이면(-1) 맨 위
+    body = under(-1) + seg.map(([x, y], i) => `<div class="tl">${at(x)} ~ ${at(y)} (${fmtDur(y - x)})</div>` + under(i)).join('');
+  } else body = `<div class="tl">${at(s.start)} ~ ${at(s.end)}</div>${why.length ? `<span class="preline">쉰 이유 · ${why.map(q => esc(q.reason)).join(' · ')}</span>` : ''}` + byT(memos).map(e => e.h).join('');
+  const fin = ((s.mood || []).length ? `<div class="mtags">${s.mood.map(m => `<span>${moodText(m)}</span>`).join('')}</div>` : '')
+    + noteList(s).map(n => `<div class="nline"><b>${n.name}</b>${esc(n.v)}</div>`).join('');
   return `<div class="sone">
-    <div class="top1"><span>${lines}</span><button data-sedit="${s.id}">수정</button><button data-sdel="${s.id}">삭제</button></div>
-    <div class="tm">총 ${fmtDur(s.activeMs)}${p >= 1000 ? ` · 쉼 ${fmtDur(p)}` : ''}</div>
+    <div class="top1"><span>총 ${fmtDur(s.activeMs)}${p >= 1000 ? ` · 쉼 ${fmtDur(p)}` : ''}</span><button data-sedit="${s.id}">수정</button><button data-sdel="${s.id}">삭제</button></div>
     ${multi ? `<div class="tm">${partsText(ps)}</div>` : ''}
     ${preList(s).map(n => `<div class="nline"><b>${n.name}</b>${esc(n.v)}</div>`).join('')}
-    ${(s.mood || []).length ? `<div class="mtags">${s.mood.map(m => `<span>${moodText(m)}</span>`).join('')}</div>` : ''}
-    ${noteList(s).map(n => `<div class="nline"><b>${n.name}</b>${esc(n.v)}</div>`).join('')}
-    ${(s.memos || []).map(m => `<div class="memo"><div class="mh"><span>🐰 ${multi ? fmtMD(ymd(new Date(m.at))) + ' ' : ''}${memoWhen(m)}</span><button data-mcopy="${s.id}|${m.id}">복사</button></div>${m.text ? `<div class="mt">${esc(m.text)}</div>` : ''}${m.check ? `<div class="mc"><b>검토할 내용</b>${esc(m.check)}</div>` : ''}</div>`).join('')}
+    ${body}
+    ${fin ? `<div class="fin"><b>마친 뒤</b>${fin}</div>` : ''}
   </div>`;
 }
 for (const id of ['homeToday', 'daySess']){
