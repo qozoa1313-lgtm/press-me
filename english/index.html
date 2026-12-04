@@ -215,6 +215,12 @@ h2.sec{font-size:13px;color:var(--soft);font-weight:700;margin:26px 0 10px;lette
   font-size:12px;color:var(--soft);font-weight:700;line-height:1.5}
 .wdidiom b{color:var(--accent);font-weight:800}
 
+/* 전체 복습 — 저장된다는 안내 */
+.freekeep{margin:22px 0 0;padding-top:14px;border-top:1px solid var(--line);
+  font-size:12px;color:var(--soft);line-height:1.7;
+  display:flex;align-items:center;gap:10px}
+.freekeep .chip{flex:0 0 auto;margin-left:auto}
+
 /* 대화 — 내 차례 줄. 뜻도 가립니다. 단서는 상대가 건 말 하나뿐입니다 */
 .talkme{margin:16px 0 0;font-size:17px;font-weight:700;color:var(--soft);
   display:flex;align-items:center;gap:9px}
@@ -1003,7 +1009,16 @@ function freeStart(all){
   else freeQ[revLang] = { at:{}, out:[] };
 }
 /* 지금 보고 있는 쪽의 판 */
-function freeNow(){ if(!freeQ) freeStart(true); return freeQ[revLang]; }
+function freeNow(){ if(!freeQ) freeLoad(); return freeQ[revLang]; }
+/* 전체 복습은 앱을 꺼도 이어집니다 — 28문장을 한 번에 다 못 할 수 있어서 */
+function freeSave(){ DB.freeQ = freeQ; save(); }
+function freeLoad(){
+  if(freeQ) return;
+  const d = DB.freeQ;
+  /* 저장된 모양이 맞을 때만 씁니다 */
+  if(d && d.ko && d.en && Array.isArray(d.ko.out)) freeQ = d;
+  else freeStart(true);
+}
 /* 아직 안 뺀 문장을 「볼 수 있는 때」 순으로 */
 function freeList(){
   const q = freeNow();
@@ -1040,7 +1055,7 @@ function undoLast(){
   const card = JSON.parse(u.card);
   if(card) DB.cards[u.key] = card;
   DB.days[t] = JSON.parse(u.days);
-  if(u.free) freeQ = JSON.parse(u.free);
+  if(u.free){ freeQ = JSON.parse(u.free); DB.freeQ = freeQ; }
   revMode = u.mode; revLang = u.lang; openRev = u.day;
   revSeen = revSeen.filter(d => d !== u.day);    /* 그 문장이 다시 나와야 합니다 */
   revLast = null;
@@ -1062,6 +1077,7 @@ function markFree(m){
   else q.at[c.day] = Date.now() + (FREE_MIN[m] || 3) * 60000;
   revLast = null; revSeen.push(c.day);
   openRev = null;
+  freeSave();
   renderRev();
 }
 
@@ -2899,12 +2915,13 @@ function renderMake(body){
 
 /* 전체 복습 — 배운 문장을 전부, 기록은 안 남기고 */
 function renderFree(body){
-  if(!freeQ) freeStart(true);
+  if(!freeQ) freeLoad();
   clearTimeout(freeTimer);
   const now = Date.now();
   const list = freeList();
   const cnt = document.getElementById('revCnt');
-  if(cnt) cnt.innerHTML = list.length ? `<b>${list.length}</b>` : '';
+  const did = (freeNow().out || []).length;
+  if(cnt) cnt.innerHTML = list.length ? `<b>${did} / ${did + list.length}</b>` : '';
 
   if(!list.length){
     body.innerHTML = revTabs() + `<p class="lead" style="text-align:center;padding:50px 0 10px">
@@ -2917,6 +2934,7 @@ function renderFree(body){
     const again = L => () => {
       freeQ[L] = { at:{}, out:[] };
       revLang = L; revSeen = []; openRev = null;
+      freeSave();
       renderRev();
     };
     const fk = document.getElementById('freeKo'); if(fk) fk.onclick = again('ko');
@@ -2933,10 +2951,18 @@ function renderFree(body){
   body.innerHTML = revTabs()
     + `<p class="lead" style="font-size:12.5px;margin:0 0 10px">기록에는 남지 않아요. 편하게 보세요.</p>`
     + viewReview(c, true)
-    + restHTML(rest, '지금 볼 수 있는 문장');
+    + restHTML(rest, '지금 볼 수 있는 문장')
+    + `<p class="freekeep">여기까지 저장돼요. 앱을 닫았다 열어도 이어서 하실 수 있어요
+       <button class="chip" id="freeReset">처음부터</button></p>`;
   wireToday();
   wireRest();
   wireRevTabs();
+  const fr = document.getElementById('freeReset');
+  if(fr) fr.onclick = () => {
+    freeQ[revLang] = { at:{}, out:[] };
+    revSeen = []; openRev = null;
+    freeSave(); renderRev();
+  };
   const rq = document.getElementById('revQ');
   if(rq) rq.onclick = () => openSheet(revHelp());
 }
