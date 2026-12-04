@@ -243,6 +243,7 @@ h2.sec{font-size:13px;color:var(--soft);font-weight:700;margin:26px 0 10px;lette
 .wdl em{display:inline-block;min-width:72px;font-style:normal;font-size:11.5px;
   font-weight:800;color:var(--accent);letter-spacing:.02em;vertical-align:top}
 .wdl .v{display:inline-block;width:calc(100% - 78px);vertical-align:top}
+.wdl .pick{font-weight:800;color:var(--ink)}
 .wdmore{display:grid;grid-template-columns:auto 1fr;gap:5px 11px;align-items:baseline;
   margin-top:11px;padding-top:11px;border-top:1px dashed var(--line)}
 .wdmore b{font-size:13.5px;font-weight:700}
@@ -1590,8 +1591,13 @@ function wdHTML(d){
   const g = k => (d[k] !== undefined ? d[k] : b[k]);
   const row = (k, v) => v ? `<p class="wdl"><em>${k}</em><span class="v">${v}</span></p>` : '';
   const more = g('more');
+  /* 여러 뜻 중 이 문장에서 쓰인 것만 진하게 — hit 가 가리킵니다 */
+  const means = g('means'), pick = g('hit');
+  const meansHTML = (means && pick)
+    ? means.split(' · ').map(x => x === pick ? '<b class="pick">' + x + '</b>' : x).join(' · ')
+    : means;
   return row('발음', g('rd')) + row('기본형', g('base')) + row('품사', g('pos'))
-    + row('여러 뜻', g('means')) + row('이 문장에서', g('why')) + row('왜 이 모양', g('form'))
+    + row('여러 뜻', meansHTML) + row('이 문장에서', g('why')) + row('왜 이 모양', g('form'))
     + (more && more.length
         ? `<div class="wdmore">${more.map(m =>
             `<b>${m[0]}</b><span>${m[1]}</span>`).join('')}</div>` : '');
@@ -2059,8 +2065,9 @@ function viewReview(c, inRev){
         : `<p class="en" style="font-size:21px;margin:16px 0 0">${s.ko}</p>`}
     <div class="qtools">
       <button class="rnd mic${done.mic ? ' got' : ''}" id="revMic" title="말해보기">${ICO.mic}</button>
-      <button class="rnd key${done.key ? ' got' : ''}" id="rvKey" title="${
-        revMode === 'ear' ? '듣고 써보기' : '직접 써보기'}">${ICO.key}</button>
+      ${(revLang === 'en' && revMode !== 'ear') ? '' :
+        `<button class="rnd key${done.key ? ' got' : ''}" id="rvKey" title="${
+        revMode === 'ear' ? '듣고 써보기' : '직접 써보기'}">${ICO.key}</button>`}
     </div>
     <p class="tryn" id="revTry"></p>
     <div id="ansBox" class="open hide">
