@@ -210,6 +210,9 @@ h2.sec{font-size:13px;color:var(--soft);font-weight:700;margin:26px 0 10px;lette
 .bd{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
 .bd b{font-weight:700}
 .bd span{color:var(--soft);font-size:14px}
+/* 대화 — 내 차례 줄. 뜻도 가립니다. 단서는 상대가 건 말 하나뿐입니다 */
+.talkme{margin:16px 0 0;font-size:17px;font-weight:700;color:var(--soft)}
+
 /* 대화 — 상대가 거는 말 */
 .talkask{background:var(--band);border-radius:16px;padding:15px 16px;margin-bottom:14px}
 .talkask .te{margin:0;font-size:17px;font-weight:700;line-height:1.5;
@@ -2066,7 +2069,9 @@ function viewReview(c, inRev){
     ${inRev ? '' : '<button class="fold corner" id="revFold">－</button>'}
     <span class="grl">${grow(c.step, 20)}</span><span class="badge">DAY ${s.day}</span>${
       c.learnedOn === todayStr() ? '<span class="fresh">오늘 배운 문장</span>' : ''}
-    ${revMode === 'ear'
+    ${revMode === 'talk'
+      ? `<p class="talkme">내 차례예요 — 뭐라고 답할까요?</p>`
+      : revMode === 'ear'
       ? `<button class="btn ol earw" id="revEarB" data-speak="${esc(s.en)}"
           style="margin:16px 0 0">${ICO.ear} 다시 듣기</button>`
       : revLang === 'en'
